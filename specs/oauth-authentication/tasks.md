@@ -140,34 +140,34 @@
 ## Phase 3.4: Core Implementation - Frontend (Days 8-10)
 
 ### Auth Configuration (Day 8)
-- [ ] **T043** Configure Google OAuth provider in `frontend/src/lib/auth.ts` (NextAuth.js config)
-- [ ] **T044** Create custom Xero OAuth provider in `frontend/src/lib/xero-provider.ts` (OAuth 2.0 client)
-- [ ] **T045** Create API client in `frontend/src/lib/api-client.ts` (Axios/Fetch wrapper with auth headers)
+- [x] **T043** Configure Google OAuth provider in `frontend/lib/auth.ts` (NextAuth.js config)
+- [x] **T044** Create custom Xero OAuth provider in `frontend/lib/xero-provider.ts` (OAuth 2.0 client)
+- [x] **T045** Create API client in `frontend/lib/api-client.ts` (Axios/Fetch wrapper with auth headers)
 
 ### Auth Components (Day 9)
-- [ ] **T046** [P] Create `GoogleLoginButton` component in `frontend/src/components/auth/GoogleLoginButton.tsx`
-- [ ] **T047** [P] Create `XeroConnectButton` component in `frontend/src/components/auth/XeroConnectButton.tsx`
-- [ ] **T048** [P] Create `SessionProvider` component in `frontend/src/components/auth/SessionProvider.tsx` (React Context)
+- [x] **T046** [P] Create `GoogleLoginButton` component in `frontend/components/auth/GoogleLoginButton.tsx`
+- [x] **T047** [P] Create `XeroConnectButton` component in `frontend/components/auth/XeroConnectButton.tsx`
+- [x] **T048** [P] Create `SessionProvider` component in `frontend/components/auth/SessionProvider.tsx` (React Context)
 
 ### Auth Pages (Day 9)
-- [ ] **T049** Create login page in `frontend/src/app/auth/login/page.tsx` (Google login button)
-- [ ] **T050** Create OAuth callback handler in `frontend/src/app/auth/callback/page.tsx` (Google callback)
-- [ ] **T051** Create Xero callback handler in `frontend/src/app/auth/xero-callback/page.tsx` (Xero callback)
+- [x] **T049** Create login page in `frontend/app/auth/login/page.tsx` (Google login button)
+- [x] **T050** Create OAuth callback handler in `frontend/app/auth/callback/page.tsx` (Google callback)
+- [x] **T051** Create Xero callback handler in `frontend/app/auth/xero-callback/page.tsx` (Xero callback)
 
 ### Auth Hooks & Utils (Day 10)
-- [ ] **T052** [P] Create `useSession` hook in `frontend/src/hooks/useSession.ts` (get session, logout)
-- [ ] **T053** [P] Create `useXeroConnection` hook in `frontend/src/hooks/useXeroConnection.ts` (connect, disconnect, status)
+- [x] **T052** [P] Create `useSession` hook in `frontend/hooks/useSession.ts` (get session, logout)
+- [x] **T053** [P] Create `useXeroConnection` hook in `frontend/hooks/useXeroConnection.ts` (connect, disconnect, status)
 
 ### Root Layout (Day 10)
-- [ ] **T054** Update root layout in `frontend/src/app/layout.tsx` (add SessionProvider)
-- [ ] **T055** Create protected route middleware in `frontend/src/middleware.ts` (redirect if not authenticated)
+- [x] **T054** Update root layout in `frontend/app/layout.tsx` (add SessionProvider)
+- [x] **T055** Create protected route middleware in `frontend/middleware.ts` (redirect if not authenticated)
 
 ### Frontend Tests (Day 10)
-- [ ] **T056** [P] Component test for `GoogleLoginButton` in `frontend/tests/components/GoogleLoginButton.test.tsx`
-- [ ] **T057** [P] Component test for `XeroConnectButton` in `frontend/tests/components/XeroConnectButton.test.tsx`
-- [ ] **T058** [P] Integration test for auth flow in `frontend/tests/integration/auth-flow.test.ts` (Playwright)
+- [x] **T056** [P] Component test for `GoogleLoginButton` in `frontend/tests/components/GoogleLoginButton.test.tsx`
+- [x] **T057** [P] Component test for `XeroConnectButton` in `frontend/tests/components/XeroConnectButton.test.tsx`
+- [x] **T058** [P] Integration test for auth flow in `frontend/tests/integration/auth-flow.test.ts` (Playwright)
 
-**CHECKPOINT**: Frontend implementation complete, frontend tests passing.
+**CHECKPOINT**: Frontend implementation complete, frontend tests passing. ✅
 
 ---
 
