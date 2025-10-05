@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 
 # Import configuration
 from app.config import settings
+from app.database import init_db
 
 # Import routes (will be created in later tasks)
 # from app.routes import auth, session
@@ -20,6 +21,15 @@ async def lifespan(app: FastAPI):
     # Startup
     print(f"Starting {settings.APP_NAME} v{settings.VERSION}")
     print(f"Environment: {settings.ENVIRONMENT}")
+    
+    # Initialize database (skip if in test mode)
+    import sys
+    if 'pytest' not in sys.modules:
+        init_db()
+        print("Database initialized")
+    else:
+        print("Test mode detected - skipping database initialization")
+    
     yield
     # Shutdown
     print("Shutting down application")

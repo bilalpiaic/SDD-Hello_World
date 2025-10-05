@@ -70,19 +70,19 @@
 **CRITICAL: These tests MUST be written and MUST FAIL before ANY implementation**
 
 ### Backend Contract Tests (Day 3)
-- [ ] **T012** [P] Contract test `GET /api/auth/google/login` in `backend/tests/contract/test_auth_google_login.py` (expect 302 redirect)
-- [ ] **T013** [P] Contract test `GET /api/auth/google/callback` in `backend/tests/contract/test_auth_google_callback.py` (expect session cookie + redirect)
-- [ ] **T014** [P] Contract test `POST /api/auth/xero/authorize` in `backend/tests/contract/test_auth_xero_authorize.py` (expect 302 redirect)
-- [ ] **T015** [P] Contract test `GET /api/auth/xero/callback` in `backend/tests/contract/test_auth_xero_callback.py` (expect 200 + connection data)
-- [ ] **T016** [P] Contract test `GET /api/auth/session` in `backend/tests/contract/test_auth_session.py` (expect session info or 401)
-- [ ] **T017** [P] Contract test `POST /api/auth/logout` in `backend/tests/contract/test_auth_logout.py` (expect 200 + cookie cleared)
+- [x] **T012** [P] Contract test `GET /api/auth/google/login` in `backend/tests/contract/test_auth_google_login.py` (expect 302 redirect)
+- [x] **T013** [P] Contract test `GET /api/auth/google/callback` in `backend/tests/contract/test_auth_google_callback.py` (expect session cookie + redirect)
+- [x] **T014** [P] Contract test `POST /api/auth/xero/authorize` in `backend/tests/contract/test_auth_xero_authorize.py` (expect 302 redirect)
+- [x] **T015** [P] Contract test `GET /api/auth/xero/callback` in `backend/tests/contract/test_auth_xero_callback.py` (expect 200 + connection data)
+- [x] **T016** [P] Contract test `GET /api/auth/session` in `backend/tests/contract/test_auth_session.py` (expect session info or 401)
+- [x] **T017** [P] Contract test `POST /api/auth/logout` in `backend/tests/contract/test_auth_logout.py` (expect 200 + cookie cleared)
 
 ### Integration Tests (Day 3)
-- [ ] **T018** [P] Integration test: Complete Google OAuth flow end-to-end in `backend/tests/integration/test_google_oauth_flow.py`
-- [ ] **T019** [P] Integration test: Complete Xero OAuth flow end-to-end in `backend/tests/integration/test_xero_oauth_flow.py`
-- [ ] **T020** [P] Integration test: Session validation and refresh in `backend/tests/integration/test_session_management.py`
-- [ ] **T021** [P] Integration test: Token encryption and decryption in `backend/tests/integration/test_token_encryption.py`
-- [ ] **T022** [P] Integration test: GDPR data export in `backend/tests/integration/test_gdpr_export.py`
+- [x] **T018** [P] Integration test: Complete Google OAuth flow end-to-end in `backend/tests/integration/test_google_oauth_flow.py`
+- [x] **T019** [P] Integration test: Complete Xero OAuth flow end-to-end in `backend/tests/integration/test_xero_oauth_flow.py`
+- [x] **T020** [P] Integration test: Session validation and refresh in `backend/tests/integration/test_session_management.py`
+- [x] **T021** [P] Integration test: Token encryption and decryption in `backend/tests/integration/test_token_encryption.py`
+- [x] **T022** [P] Integration test: GDPR data export in `backend/tests/integration/test_gdpr_export.py`
 
 **CHECKPOINT**: All tests written and failing. Commit before proceeding to implementation.
 
@@ -451,4 +451,5 @@ git commit -m "feat(auth): T031 Implement AES-256-GCM encryption service"
 **Test-First Tasks**: 17 tests (T012-T022, T056-T058, T062-T066)
 
 **Next Step**: Begin with T001 (Create PostgreSQL database) ✅
+
 

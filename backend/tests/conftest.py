@@ -119,3 +119,119 @@ def test_oauth_token_data():
         "xero_tenant_id": "tenant_123",
         "xero_tenant_name": "Test Company",
     }
+
+
+@pytest.fixture
+def authenticated_user_session(db_session):
+    """
+    Create an authenticated user with valid session token.
+    
+    Returns:
+        tuple: (user, session_token)
+    """
+    from app.models.user import User
+    from app.models.session import Session as SessionModel
+    from datetime import datetime, timedelta
+    import jwt
+    
+    # Create user
+    user = User(
+        email="authenticated@example.com",
+        google_id="auth_user_123",
+        display_name="Authenticated User",
+        avatar_url="https://example.com/avatar.jpg"
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    
+    # Create session
+    session = SessionModel(
+        user_id=user.id,
+        jwt_token_hash="session_hash_123",
+        expires_at=datetime.utcnow() + timedelta(days=7),
+        last_activity_at=datetime.utcnow(),
+        is_active=True,
+        ip_address="127.0.0.1",
+        user_agent="TestClient/1.0"
+    )
+    db_session.add(session)
+    db_session.commit()
+    
+    # Generate JWT token
+    payload = {
+        "sub": str(user.id),
+        "email": user.email,
+        "session_id": str(session.id),
+        "exp": datetime.utcnow() + timedelta(days=7),
+        "iat": datetime.utcnow()
+    }
+    
+    token = jwt.encode(
+        payload,
+        settings.JWT_SECRET_KEY,
+        algorithm="HS256"
+    )
+    
+    return user, token
+
+
+@pytest.fixture
+def mock_google_oauth():
+    """Mock Google OAuth responses for testing."""
+    return {
+        "token_response": {
+            "access_token": "mock_google_access_token",
+            "token_type": "Bearer",
+            "expires_in": 3600,
+            "id_token": "mock_google_id_token",
+            "scope": "openid email profile"
+        },
+        "userinfo": {
+            "sub": "google_user_123",
+            "email": "google@example.com",
+            "name": "Google User",
+            "picture": "https://example.com/google_avatar.jpg",
+            "email_verified": True
+        }
+    }
+
+
+@pytest.fixture
+def mock_xero_oauth():
+    """Mock Xero OAuth responses for testing."""
+    return {
+        "token_response": {
+            "access_token": "mock_xero_access_token",
+            "token_type": "Bearer",
+            "expires_in": 1800,
+            "refresh_token": "mock_xero_refresh_token",
+            "scope": "accounting.transactions offline_access"
+        },
+        "connections": [
+            {
+                "id": "tenant-uuid-1",
+                "tenantId": "tenant-uuid-1",
+                "tenantType": "ORGANISATION",
+                "tenantName": "Test Business Ltd",
+                "createdDateUtc": "2020-01-01T00:00:00Z"
+            }
+        ]
+    }
+
+
+# Pytest configuration
+def pytest_configure(config):
+    """Configure pytest with custom markers."""
+    config.addinivalue_line(
+        "markers", "contract: Contract tests (API endpoint contracts)"
+    )
+    config.addinivalue_line(
+        "markers", "integration: Integration tests (full flow tests)"
+    )
+    config.addinivalue_line(
+        "markers", "unit: Unit tests (isolated component tests)"
+    )
+    config.addinivalue_line(
+        "markers", "performance: Performance tests (speed/load tests)"
+    )
