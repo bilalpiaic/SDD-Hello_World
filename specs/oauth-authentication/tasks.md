@@ -47,21 +47,21 @@
 ## Phase 3.1: Setup & Infrastructure (Days 1-2)
 
 ### Backend Setup
-- [ ] **T001** [P] Create PostgreSQL database `xero_chatbot` and configure connection in `backend/.env`
-- [ ] **T002** [P] Initialize FastAPI project structure in `backend/` with UV (`pyproject.toml`, main.py, config.py)
-- [ ] **T003** [P] Install backend dependencies: fastapi, uvicorn, authlib, sqlalchemy, psycopg2-binary, cryptography, pydantic, alembic, pytest
-- [ ] **T004** [P] Configure Alembic for database migrations in `backend/database/migrations/`
-- [ ] **T005** [P] Create initial migration for database schema in `backend/database/migrations/versions/001_initial_schema.py`
+- [x] **T001** [P] Create PostgreSQL database `xero_chatbot` and configure connection in `backend/.env`
+- [x] **T002** [P] Initialize FastAPI project structure in `backend/` with UV (`pyproject.toml`, main.py, config.py)
+- [x] **T003** [P] Install backend dependencies: fastapi, uvicorn, authlib, sqlalchemy, psycopg2-binary, cryptography, pydantic, alembic, pytest
+- [x] **T004** [P] Configure Alembic for database migrations in `backend/database/migrations/`
+- [x] **T005** [P] Create initial migration for database schema in `backend/database/migrations/versions/001_initial_schema.py`
 
 ### Frontend Setup
-- [ ] **T006** [P] Initialize Next.js 15 project in `frontend/` with TypeScript, App Router, Tailwind CSS
-- [ ] **T007** [P] Install frontend dependencies: next-auth, zod, @tanstack/react-query, swr
-- [ ] **T008** [P] Configure NextAuth.js in `frontend/src/app/api/auth/[...nextauth]/route.ts`
-- [ ] **T009** [P] Create environment variable template files: `backend/.env.example` and `frontend/.env.local.example`
+- [x] **T006** [P] Initialize Next.js 15 project in `frontend/` with TypeScript, App Router, Tailwind CSS
+- [x] **T007** [P] Install frontend dependencies: next-auth, zod, @tanstack/react-query, swr
+- [x] **T008** [P] Configure NextAuth.js in `frontend/src/app/api/auth/[...nextauth]/route.ts`
+- [x] **T009** [P] Create environment variable template files: `backend/.env.example` and `frontend/.env.local.example`
 
 ### Testing Setup
-- [ ] **T010** [P] Configure pytest with async support in `backend/tests/conftest.py` (fixtures, test database)
-- [ ] **T011** [P] Configure Vitest for frontend testing in `frontend/vitest.config.ts`
+- [x] **T010** [P] Configure pytest with async support in `backend/tests/conftest.py` (fixtures, test database)
+- [x] **T011** [P] Configure Vitest for frontend testing in `frontend/vitest.config.ts`
 
 ---
 
@@ -451,3 +451,4 @@ git commit -m "feat(auth): T031 Implement AES-256-GCM encryption service"
 **Test-First Tasks**: 17 tests (T012-T022, T056-T058, T062-T066)
 
 **Next Step**: Begin with T001 (Create PostgreSQL database) ✅
+
