@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    
+    # JWT Configuration
+    JWT_SECRET_KEY: str = "dev-jwt-secret-key-change-in-production"
+    JWT_ALGORITHM: str = "HS256"
+    SESSION_EXPIRY_SECONDS: int = 1800  # 30 minutes
+    
+    # Encryption Master Key
+    ENCRYPTION_MASTER_KEY: str = "dev-encryption-master-key-must-be-32-chars-minimum-change-in-prod"
 
     # OAuth Configuration - Google
     GOOGLE_CLIENT_ID: str = ""
@@ -72,4 +80,13 @@ class Settings(BaseSettings):
 
 
 # Global settings instance
-settings = Settings()
+_settings: Settings = None
+
+
+def get_settings() -> Settings:
+    """Get global settings instance."""
+    global _settings
+    if _settings is None:
+        _settings = Settings()
+    return _settings
+
