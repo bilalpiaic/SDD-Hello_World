@@ -8,16 +8,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 # Import configuration
-from app.config import settings
+from app.config import get_settings
 from app.database import init_db
 
-# Import routes (will be created in later tasks)
-# from app.routes import auth, session
+# Import routes
+from app.routes import auth_router, session_router
+
+# Import middleware
+from app.middleware import AuthMiddleware, CSRFMiddleware
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan events."""
+    settings = get_settings()
+    
     # Startup
     print(f"Starting {settings.APP_NAME} v{settings.VERSION}")
     print(f"Environment: {settings.ENVIRONMENT}")
@@ -30,10 +35,16 @@ async def lifespan(app: FastAPI):
     else:
         print("Test mode detected - skipping database initialization")
     
+    # Store settings in app state
+    app.state.config = settings
+    
     yield
     # Shutdown
     print("Shutting down application")
 
+
+# Get settings
+settings = get_settings()
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -45,7 +56,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Configure CORS
+# Configure CORS (must be first middleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
@@ -53,6 +64,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Add custom middleware (order matters: CSRF before Auth)
+app.add_middleware(AuthMiddleware)
+app.add_middleware(CSRFMiddleware)
 
 
 @app.get("/health")
@@ -76,9 +91,9 @@ async def root():
     }
 
 
-# Include routers (will be uncommented in later tasks)
-# app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
-# app.include_router(session.router, prefix="/api/session", tags=["Session"])
+# Include routers
+app.include_router(auth_router)
+app.include_router(session_router)
 
 
 if __name__ == "__main__":

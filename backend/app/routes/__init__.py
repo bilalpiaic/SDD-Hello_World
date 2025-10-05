@@ -1,3 +1,8 @@
 """
 API Routes Package
 """
+
+from app.routes.auth import router as auth_router
+from app.routes.session import router as session_router
+
+__all__ = ["auth_router", "session_router"]
