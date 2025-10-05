@@ -1,0 +1,631 @@
+openapi: 3.1.0
+info:
+  title: OAuth Authentication API
+  version: 1.0.0
+  description: |
+    OAuth 2.0 authentication and credential management API for Xero Chatbot Web App.
+    
+    **Features**:
+    - Google OAuth 2.0 for user authentication
+    - Xero OAuth 2.0 for accounting data access
+    - Secure session management with JWT
+    - Token encryption with AES-256-GCM
+    - GDPR compliant (data export, right to erasure)
+    
+    **Security**:
+    - All endpoints use HTTPS in production
+    - Session cookies are httpOnly and secure
+    - CSRF protection via double-submit cookie
+    - Rate limiting on authentication endpoints
+  contact:
+    name: API Support
+    email: api@xerochatbot.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+  - url: https://api-staging.xerochatbot.com
+    description: Staging server
+  - url: https://api.xerochatbot.com
+    description: Production server
+
+tags:
+  - name: Authentication
+    description: Google OAuth and Xero OAuth endpoints
+  - name: Session
+    description: Session management endpoints
+  - name: User
+    description: User account management
+
+paths:
+  /api/auth/google/login:
+    get:
+      summary: Initiate Google OAuth flow
+      description: |
+        Redirects user to Google's OAuth 2.0 authorization endpoint.
+        After user authorization, Google redirects to `/api/auth/google/callback`.
+        
+        **Flow**:
+        1. Generate state parameter for CSRF protection
+        2. Generate PKCE code challenge
+        3. Redirect to Google OAuth with parameters
+      operationId: initiateGoogleOAuth
+      tags:
+        - Authentication
+      responses:
+        '302':
+          description: Redirect to Google OAuth authorization page
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+                example: https://accounts.google.com/o/oauth2/v2/auth?client_id=...
+              description: Google OAuth authorization URL
+            Set-Cookie:
+              schema:
+                type: string
+                example: oauth_state=random_state; Path=/; HttpOnly; Secure; SameSite=Lax
+              description: State cookie for CSRF protection
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security: []
+
+  /api/auth/google/callback:
+    get:
+      summary: Handle Google OAuth callback
+      description: |
+        Processes the OAuth callback from Google after user authorization.
+        
+        **Flow**:
+        1. Validate state parameter (CSRF protection)
+        2. Exchange authorization code for access token
+        3. Retrieve user profile from Google
+        4. Create or update user in database
+        5. Create session
+        6. Return session cookie and redirect to dashboard
+      operationId: handleGoogleCallback
+      tags:
+        - Authentication
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Authorization code from Google
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+          description: State parameter for CSRF validation
+        - name: scope
+          in: query
+          schema:
+            type: string
+          description: Granted scopes (space-separated)
+      responses:
+        '302':
+          description: Redirect to application dashboard with session cookie
+          headers:
+            Location:
+              schema:
+                type: string
+                example: http://localhost:3000/dashboard
+              description: Dashboard URL
+            Set-Cookie:
+              schema:
+                type: string
+                example: session_token=jwt_token; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800
+              description: Session cookie (7-day expiration)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: OAuth authorization failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                userDenied:
+                  summary: User denied authorization
+                  value:
+                    error: authorization_denied
+                    detail: User denied access to their Google account
+                invalidCode:
+                  summary: Invalid authorization code
+                  value:
+                    error: invalid_grant
+                    detail: Authorization code is invalid or expired
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security: []
+
+  /api/auth/xero/authorize:
+    post:
+      summary: Initiate Xero OAuth flow
+      description: |
+        Redirects authenticated user to Xero's OAuth 2.0 authorization endpoint.
+        User must be logged in via Google OAuth first.
+        
+        **Flow**:
+        1. Verify user session
+        2. Generate state parameter
+        3. Redirect to Xero OAuth with scopes
+      operationId: initiateXeroOAuth
+      tags:
+        - Authentication
+      responses:
+        '302':
+          description: Redirect to Xero OAuth authorization page
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+                example: https://login.xero.com/identity/connect/authorize?client_id=...
+              description: Xero OAuth authorization URL
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - sessionAuth: []
+
+  /api/auth/xero/callback:
+    get:
+      summary: Handle Xero OAuth callback
+      description: |
+        Processes the OAuth callback from Xero after user authorization.
+        
+        **Flow**:
+        1. Validate state parameter
+        2. Exchange authorization code for tokens
+        3. Get Xero tenant connections
+        4. Encrypt and store tokens in database
+        5. Return connection success with tenant list
+      operationId: handleXeroCallback
+      tags:
+        - Authentication
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Authorization code from Xero
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+          description: State parameter for CSRF validation
+        - name: scope
+          in: query
+          schema:
+            type: string
+          description: Granted scopes (space-separated)
+      responses:
+        '200':
+          description: Xero connection successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/XeroConnectionSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - sessionAuth: []
+
+  /api/auth/session:
+    get:
+      summary: Get current session information
+      description: |
+        Returns information about the current authenticated session.
+        Validates session token and checks expiration.
+      operationId: getSession
+      tags:
+        - Session
+      responses:
+        '200':
+          description: Session information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - sessionAuth: []
+
+  /api/auth/logout:
+    post:
+      summary: Logout user
+      description: |
+        Invalidates the current session and clears session cookie.
+        
+        **Actions**:
+        1. Delete session from database
+        2. Clear session cookie
+        3. Clear CSRF token
+      operationId: logout
+      tags:
+        - Session
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Logged out successfully
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: session_token=; Path=/; Max-Age=0
+              description: Clear session cookie
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - sessionAuth: []
+
+  /api/user/data-export:
+    get:
+      summary: Export user data (GDPR)
+      description: |
+        Exports all user data in JSON format for GDPR compliance.
+        Includes user profile, OAuth connections, and session history.
+      operationId: exportUserData
+      tags:
+        - User
+      responses:
+        '200':
+          description: User data export
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDataExport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - sessionAuth: []
+
+  /api/user/account:
+    delete:
+      summary: Delete user account (GDPR)
+      description: |
+        Permanently deletes user account and all associated data.
+        
+        **Actions**:
+        1. Revoke OAuth tokens at providers
+        2. Delete all sessions
+        3. Delete encryption keys
+        4. Soft delete user (30-day grace period)
+        5. Anonymize audit logs
+      operationId: deleteAccount
+      tags:
+        - User
+      responses:
+        '200':
+          description: Account deletion initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Account will be permanently deleted in 30 days
+                  deletionDate:
+                    type: string
+                    format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - sessionAuth: []
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: session_token
+      description: JWT session token stored in httpOnly cookie
+
+  schemas:
+    SessionInfo:
+      type: object
+      required:
+        - user
+        - xeroConnected
+        - expiresAt
+      properties:
+        user:
+          $ref: '#/components/schemas/UserProfile'
+        xeroConnected:
+          type: boolean
+          description: Whether user has connected Xero account
+          example: true
+        xeroTenants:
+          type: array
+          items:
+            $ref: '#/components/schemas/XeroTenant'
+          description: List of connected Xero organizations
+        expiresAt:
+          type: string
+          format: date-time
+          description: Session expiration timestamp
+          example: '2025-01-17T12:00:00Z'
+        lastActivity:
+          type: string
+          format: date-time
+          description: Last activity timestamp
+          example: '2025-01-10T12:30:00Z'
+
+    UserProfile:
+      type: object
+      required:
+        - id
+        - email
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique user identifier
+          example: '550e8400-e29b-41d4-a716-446655440000'
+        email:
+          type: string
+          format: email
+          description: User's email address
+          example: 'john.doe@example.com'
+        displayName:
+          type: string
+          description: User's full name
+          example: 'John Doe'
+        avatarUrl:
+          type: string
+          format: uri
+          description: URL to user's profile picture
+          example: 'https://lh3.googleusercontent.com/a/...'
+        createdAt:
+          type: string
+          format: date-time
+          description: Account creation timestamp
+          example: '2025-01-01T00:00:00Z'
+        lastLoginAt:
+          type: string
+          format: date-time
+          description: Last login timestamp
+          example: '2025-01-10T12:00:00Z'
+
+    XeroConnectionSuccess:
+      type: object
+      required:
+        - connected
+        - tenants
+      properties:
+        connected:
+          type: boolean
+          example: true
+        tenants:
+          type: array
+          items:
+            $ref: '#/components/schemas/XeroTenant'
+          description: List of authorized Xero organizations
+
+    XeroTenant:
+      type: object
+      required:
+        - tenantId
+        - tenantName
+        - tenantType
+      properties:
+        tenantId:
+          type: string
+          format: uuid
+          description: Xero organization ID
+          example: '70784a63-d24b-46a9-a4db-0c9b3f6c6d7e'
+        tenantName:
+          type: string
+          description: Xero organization name
+          example: 'My Business Ltd'
+        tenantType:
+          type: string
+          enum:
+            - ORGANISATION
+            - PRACTICEMANAGER
+          description: Type of Xero organization
+          example: 'ORGANISATION'
+        createdDateUtc:
+          type: string
+          format: date-time
+          description: When organization was created in Xero
+          example: '2020-01-01T00:00:00Z'
+
+    UserDataExport:
+      type: object
+      required:
+        - user
+        - oauthConnections
+        - activeSessions
+      properties:
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+              format: email
+            displayName:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+            lastLoginAt:
+              type: string
+              format: date-time
+        oauthConnections:
+          type: array
+          items:
+            type: object
+            properties:
+              provider:
+                type: string
+                enum: [google, xero]
+              scopes:
+                type: array
+                items:
+                  type: string
+              connectedAt:
+                type: string
+                format: date-time
+              tenantName:
+                type: string
+                description: For Xero connections
+        activeSessions:
+          type: array
+          items:
+            type: object
+            properties:
+              createdAt:
+                type: string
+                format: date-time
+              lastActivity:
+                type: string
+                format: date-time
+              ipAddress:
+                type: string
+                description: Anonymized IP (last octet removed)
+              userAgent:
+                type: string
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Error code
+          example: 'invalid_request'
+        detail:
+          type: string
+          description: Human-readable error description
+          example: 'The request is missing a required parameter'
+        timestamp:
+          type: string
+          format: date-time
+          description: When error occurred
+          example: '2025-01-10T12:00:00Z'
+        requestId:
+          type: string
+          format: uuid
+          description: Unique request identifier for debugging
+          example: '550e8400-e29b-41d4-a716-446655440000'
+
+  responses:
+    BadRequest:
+      description: Bad request - Invalid parameters
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            missingParameter:
+              summary: Missing required parameter
+              value:
+                error: 'invalid_request'
+                detail: 'Missing required parameter: code'
+                timestamp: '2025-01-10T12:00:00Z'
+            invalidState:
+              summary: Invalid state parameter
+              value:
+                error: 'invalid_state'
+                detail: 'State parameter does not match expected value'
+                timestamp: '2025-01-10T12:00:00Z'
+
+    Unauthorized:
+      description: Unauthorized - Invalid or missing session
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            noSession:
+              summary: No session token provided
+              value:
+                error: 'unauthorized'
+                detail: 'No valid session token provided'
+                timestamp: '2025-01-10T12:00:00Z'
+            sessionExpired:
+              summary: Session expired
+              value:
+                error: 'session_expired'
+                detail: 'Your session has expired. Please log in again.'
+                timestamp: '2025-01-10T12:00:00Z'
+            invalidSession:
+              summary: Invalid session token
+              value:
+                error: 'invalid_session'
+                detail: 'Session token is invalid or has been revoked'
+                timestamp: '2025-01-10T12:00:00Z'
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            genericError:
+              summary: Generic server error
+              value:
+                error: 'internal_server_error'
+                detail: 'An unexpected error occurred. Please try again later.'
+                timestamp: '2025-01-10T12:00:00Z'
+                requestId: '550e8400-e29b-41d4-a716-446655440000'
+
+  examples:
+    SessionInfoExample:
+      summary: Session with Xero connected
+      value:
+        user:
+          id: '550e8400-e29b-41d4-a716-446655440000'
+          email: 'john.doe@example.com'
+          displayName: 'John Doe'
+          avatarUrl: 'https://lh3.googleusercontent.com/a/...'
+          createdAt: '2025-01-01T00:00:00Z'
+          lastLoginAt: '2025-01-10T12:00:00Z'
+        xeroConnected: true
+        xeroTenants:
+          - tenantId: '70784a63-d24b-46a9-a4db-0c9b3f6c6d7e'
+            tenantName: 'My Business Ltd'
+            tenantType: 'ORGANISATION'
+            createdDateUtc: '2020-01-01T00:00:00Z'
+        expiresAt: '2025-01-17T12:00:00Z'
+        lastActivity: '2025-01-10T12:30:00Z'
+
+security:
+  - sessionAuth: []
