@@ -111,25 +111,25 @@
   - Depends on: T032 (token service), T033 (session service)
 
 ### API Routes (Day 7)
-- [ ] **T035** Implement Google OAuth endpoints in `backend/app/routers/auth.py`:
+- [x] **T035** Implement Google OAuth endpoints in `backend/app/routes/auth.py`:
   - `GET /api/auth/google/login` - Initiate OAuth
   - `GET /api/auth/google/callback` - Handle callback
   - Depends on: T034 (OAuth service)
-- [ ] **T036** Implement Xero OAuth endpoints in `backend/app/routers/auth.py`:
+- [x] **T036** Implement Xero OAuth endpoints in `backend/app/routes/auth.py`:
   - `POST /api/auth/xero/authorize` - Initiate OAuth
   - `GET /api/auth/xero/callback` - Handle callback
   - Depends on: T034 (OAuth service)
-- [ ] **T037** Implement session endpoints in `backend/app/routers/session.py`:
+- [x] **T037** Implement session endpoints in `backend/app/routes/session.py`:
   - `GET /api/auth/session` - Get current session
   - `POST /api/auth/logout` - Logout
   - Depends on: T033 (session service)
 
 ### Middleware (Day 7)
-- [ ] **T038** [P] Implement auth middleware in `backend/app/middleware/auth_middleware.py` (session validation, JWT decode)
-- [ ] **T039** [P] Implement CSRF middleware in `backend/app/middleware/csrf_middleware.py` (double-submit cookie pattern)
+- [x] **T038** [P] Implement auth middleware in `backend/app/middleware/auth_middleware.py` (session validation, JWT decode)
+- [x] **T039** [P] Implement CSRF middleware in `backend/app/middleware/csrf_middleware.py` (double-submit cookie pattern)
 
 ### Integration (Day 7)
-- [ ] **T040** Wire up all routers in `backend/app/main.py` (CORS, middleware, routes)
+- [x] **T040** Wire up all routers in `backend/app/main.py` (CORS, middleware, routes)
 - [ ] **T041** Test all contract tests pass: `pytest backend/tests/contract/ -v`
 - [ ] **T042** Test all integration tests pass: `pytest backend/tests/integration/ -v`
 
